@@ -579,6 +579,37 @@ font-size:.85rem;line-height:1.7;color:var(--muted)}
 .sub-sec{margin-bottom:56px}
 .sub-sec:last-child{margin-bottom:0}
 .sub-sec h2{font-size:1.4rem;margin-bottom:1em}
+/* ---- 2026-12-12 トップ組み直し用 ---- */
+/* 三つの言葉。節の本文の中に置く */
+.bd .points{margin:0 0 2em}
+.bd .points h3{color:var(--accent)}
+.bd .points p{font-size:.95rem;line-height:1.75}
+/* 締めの前の、確認の箇条書き */
+.checks{margin-bottom:0}
+/* 作れるものの例。画面、頼み方の一文、日数の目安 */
+.exs{list-style:none;margin:2.4em 0 0;padding:0}
+.bd + .facts{margin-top:2.6em}
+.exs li{padding:28px 0 32px;border-top:1px solid var(--line)}
+.exs li:last-child{border-bottom:1px solid var(--line)}
+.exs h3{display:flex;align-items:center;gap:.6em;margin:0 0 .2em;font-size:1.2rem;line-height:1.5}
+.exs .no{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.7em;height:1.7em;border-radius:4px;background:var(--deep);color:#fff;font-size:.95rem}
+.exs .biz{margin:0 0 1em;font-size:.85rem;color:var(--muted);letter-spacing:.06em}
+.exs img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line);box-shadow:0 6px 20px rgba(15,31,61,.14)}
+.exs .k{display:block;font-size:.76rem;font-weight:700;letter-spacing:.12em;color:var(--accent);margin-bottom:.2em}
+.exs .ask{margin:1.3em 0 0}
+.exs .ask q{quotes:"「" "」";display:block;font-family:var(--head);font-size:1.02rem;line-height:1.6;text-wrap:pretty}
+.exs .days{margin:1em 0 0;font-family:var(--head);font-size:1.25rem;font-weight:700;line-height:1.4}
+.ex-note{margin:1.6em 0 0;font-size:.82rem;line-height:1.75}
+.in h3.cases-ttl{margin:3.6em 0 0;padding-bottom:.6em;font-size:1.15rem}
+/* 薄い青の節に置いたフォームの、エラーの文字 */
+section:not(.dark) .f-status.ng{color:#b3261e}
+@media (min-width:860px){
+  .bd .points{display:grid;grid-template-columns:repeat(3,1fr);gap:0 40px}
+  .bd .points li{border-bottom:0;padding:24px 0 0}
+  .exs{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+  .exs li{border-bottom:0!important}
+  .in.narrow:has(.points){max-width:920px}
+}
 """
 
 D_JS = """
@@ -654,6 +685,11 @@ def _body_block(items, cls="bd"):
             P.append(f'<p class="big">{esc(content)}</p>')
         elif kind == "h":          # 節の中の小見出し
             P.append(f'<h3 class="sub">{esc(content)}</h3>')
+        elif kind == "pts":        # 見出しつきの項目（三つの言葉など）
+            P.append('<ul class="points">')
+            for h, body in content:
+                P.append(f'<li><h3>{esc(h)}</h3><p>{esc(body)}</p></li>')
+            P.append('</ul>')
         elif kind == "ul":         # 箇条書き
             P.append('<ul class="dots">')
             for it in content:
@@ -710,7 +746,7 @@ def _line_w(t):
 ICONS = ('<link rel="icon" href="/favicon.ico" sizes="any">'
          '<link rel="apple-touch-icon" href="/apple-touch-icon.png">')
 # 検索結果に出る一行
-DESC = f'<meta name="description" content="{C.TAGLINE}。8日間のAI強化訓練プログラム。">'
+DESC = f'<meta name="description" content="{C.TAGLINE}。{C.DESC_TAIL}">'
 # 比較用の下書き（drafts/）は検索に出さない
 NOINDEX = '<meta name="robots" content="noindex,nofollow">'
 
@@ -820,7 +856,21 @@ def d_body_parts(s_, prefix=""):
         for t, line in s_["timeline"]:
             P.append(f'<li><span class="t">{esc(t)}</span><p>{esc(line)}</p></li>')
         P.append('</ol></div>')
+    if s_.get("examples"):
+        # 作れるものの例。(題, 業種, 画像, 頼み方の例, 構築の目安)
+        P.append('<ol class="exs">')
+        for n, (h, biz, img, ask, days) in enumerate(s_["examples"], 1):
+            P.append(f'<li><h3><span class="no">{n}</span>{esc(h)}</h3>'
+                     f'<p class="biz">{esc(biz)}</p>'
+                     f'<img src="{prefix}{img}" alt="{esc(h)}の画面" width="1280" height="800" loading="lazy" decoding="async">'
+                     f'<p class="ask"><span class="k">頼み方の例</span><q>{esc(ask)}</q></p>'
+                     f'<p class="days"><span class="k">構築の目安</span>{esc(days)}</p></li>')
+        P.append('</ol>')
+        if s_.get("ex_note"):
+            P.append(f'<p class="note ex-note">{esc(s_["ex_note"])}</p>')
     if s_.get("cases"):
+        if s_.get("cases_title"):
+            P.append(f'<h3 class="cases-ttl">{esc(s_["cases_title"])}</h3>')
         # (業種・規模, 小見出し, 中身)
         P.append('<ul class="cases">')
         for h, lbl, body in s_["cases"]:
@@ -859,6 +909,10 @@ def d_body_parts(s_, prefix=""):
         if o.get("note"):
             P.append(f'<p class="n">{esc(o["note"])}</p>')
         P.append('</div>')
+    if s_.get("close_end"):
+        # 節の締め（箇条書きなどのあとに置くとき）。見た目は close と同じ
+        inner = "".join(f'<span>{esc(t)}</span>' for t in s_["close_end"])
+        P.append(f'<p class="close">{inner}</p>')
     if s_.get("more"):
         # (見出し, 行き先) 一つでも、そのリストでもよい
         more = s_["more"]
